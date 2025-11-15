@@ -88,12 +88,6 @@ export default function AddProfessional() {
             View All
           </Link>
         </div>
-
-        {actionData?.success && (
-          <div className="mb-6 p-3 bg-green-900/50 border border-green-500 rounded-md">
-            <p className="text-sm text-green-400">Professional added successfully!</p>
-          </div>
-        )}
         
         <Form method="post" className="space-y-6" ref={formRef} onChange={handleFormChange}>
           <div>
@@ -206,6 +200,12 @@ export default function AddProfessional() {
               <option value="Partner">Partner</option>
             </select>
           </div>
+
+          {actionData?.success && (
+            <div className="p-3 bg-green-900/50 border border-green-500 rounded-md">
+              <p className="text-sm text-green-400">Professional added successfully!</p>
+            </div>
+          )}
 
           {actionData?.error && (
             <div className="p-3 bg-red-900/50 border border-red-500 rounded-md">
