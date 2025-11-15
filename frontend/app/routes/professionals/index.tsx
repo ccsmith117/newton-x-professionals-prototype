@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import { useMemo } from "react";
 import {
   useReactTable,
@@ -25,37 +25,25 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+export async function loader({}: Route.LoaderArgs) {
+  try {
+    const response = await fetch("http://localhost:8000/api/professionals");
+    
+    if (!response.ok) {
+      console.error("Failed to fetch professionals");
+      return { professionals: [] };
+    }
+    
+    const data = await response.json();
+    return { professionals: data };
+  } catch (error) {
+    console.error("Error fetching professionals:", error);
+    return { professionals: [] };
+  }
+}
+
 export default function Professional() {
-  // Mock data matching the Professional model
-  const mockData: Professional[] = useMemo(
-    () => [
-      {
-        full_name: "John Doe",
-        email: "john.doe@example.com",
-        phone: "(555) 123-4567",
-        job_title: "Senior Software Engineer",
-        company_name: "Tech Corp",
-        source: "direct",
-      },
-      {
-        full_name: "Jane Smith",
-        email: "jane.smith@consulting.com",
-        phone: "(555) 234-5678",
-        job_title: "Product Manager",
-        company_name: "Innovation Labs",
-        source: "partner",
-      },
-      {
-        full_name: "Robert Johnson",
-        email: "robert.j@startup.io",
-        phone: "(555) 345-6789",
-        job_title: "CTO",
-        company_name: "StartupCo",
-        source: "internal",
-      },
-    ],
-    []
-  );
+  const { professionals } = useLoaderData<typeof loader>();
 
   const columnHelper = createColumnHelper<Professional>();
 
@@ -92,7 +80,7 @@ export default function Professional() {
   );
 
   const table = useReactTable({
-    data: mockData,
+    data: professionals,
     columns,
     getCoreRowModel: getCoreRowModel(),
   });
@@ -113,49 +101,56 @@ export default function Professional() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id} className="border-b border-gray-700">
-                    {headerGroup.headers.map((header) => (
-                      <th
-                        key={header.id}
-                        className="px-4 py-3 text-left text-sm font-semibold text-gray-300"
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {table.getRowModel().rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="border-b border-gray-800 hover:bg-gray-800/50 transition-colors"
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <td
-                        key={cell.id}
-                        className="px-4 py-3 text-sm text-gray-300"
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {professionals.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-gray-400 text-lg mb-4">No professionals found</p>
+              <p className="text-gray-500 text-sm">Add your first professional to get started</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <tr key={headerGroup.id} className="border-b border-gray-700">
+                      {headerGroup.headers.map((header) => (
+                        <th
+                          key={header.id}
+                          className="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext()
+                              )}
+                        </th>
+                      ))}
+                    </tr>
+                  ))}
+                </thead>
+                <tbody>
+                  {table.getRowModel().rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="border-b border-gray-800 hover:bg-gray-800/50 transition-colors"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <td
+                          key={cell.id}
+                          className="px-4 py-3 text-sm text-gray-300"
+                        >
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </div>
