@@ -1,4 +1,4 @@
-import { Form, useActionData, useNavigation } from "react-router";
+import { Form, Link, useActionData, useNavigation } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import type { Route } from "./+types/add";
 
@@ -77,9 +77,17 @@ export default function AddProfessional() {
   return (
     <div className="bg-gray-950 min-h-[calc(100vh-4rem)] py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md mx-auto bg-gray-900 rounded-lg shadow-xl border border-gray-800 p-8">
-        <h1 className="text-2xl font-bold text-gray-100 mb-6">
-          Add New Professional
-        </h1>
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold text-gray-100">
+            Add New Professional
+          </h1>
+          <Link
+            to="/professionals"
+            className="bg-gray-700 text-white py-2 px-4 rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-colors duration-200"
+          >
+            View All
+          </Link>
+        </div>
 
         {actionData?.success && (
           <div className="mb-6 p-3 bg-green-900/50 border border-green-500 rounded-md">
