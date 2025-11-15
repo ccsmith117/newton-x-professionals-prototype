@@ -4,9 +4,11 @@ import {
   useReactTable,
   getCoreRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   flexRender,
   createColumnHelper,
   type ColumnDef,
+  type PaginationState,
 } from "@tanstack/react-table";
 import type { Route } from "./+types/index";
 
@@ -46,6 +48,10 @@ export async function loader({}: Route.LoaderArgs) {
 export default function Professional() {
   const { professionals } = useLoaderData<typeof loader>();
   const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  });
 
   const columnHelper = createColumnHelper<Professional>();
 
@@ -93,6 +99,11 @@ export default function Professional() {
     columns,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    onPaginationChange: setPagination,
+    state: {
+      pagination,
+    },
   });
 
   return (
@@ -184,6 +195,69 @@ export default function Professional() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {filteredData.length > 0 && (
+            <div className="mt-6 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-gray-300">Rows per page:</span>
+                  <select
+                    value={pagination.pageSize}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setPagination({
+                        pageIndex: 0,
+                        pageSize: value === "all" ? filteredData.length : Number(value),
+                      });
+                    }}
+                    className="px-3 py-1 bg-gray-800 border border-gray-700 rounded-md text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="all">All</option>
+                  </select>
+                </div>
+                <span className="text-sm text-gray-400">
+                  Showing {table.getRowModel().rows.length} of {filteredData.length} results
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => table.setPageIndex(0)}
+                  disabled={!table.getCanPreviousPage()}
+                  className="px-3 py-1 bg-gray-800 border border-gray-700 rounded-md text-gray-300 text-sm hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  First
+                </button>
+                <button
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                  className="px-3 py-1 bg-gray-800 border border-gray-700 rounded-md text-gray-300 text-sm hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Previous
+                </button>
+                <span className="text-sm text-gray-300 px-2">
+                  Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+                </span>
+                <button
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                  className="px-3 py-1 bg-gray-800 border border-gray-700 rounded-md text-gray-300 text-sm hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+                <button
+                  onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                  disabled={!table.getCanNextPage()}
+                  className="px-3 py-1 bg-gray-800 border border-gray-700 rounded-md text-gray-300 text-sm hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Last
+                </button>
+              </div>
             </div>
           )}
         </div>
