@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { Form, useActionData, useNavigation } from "react-router";
+import { useEffect, useRef, useState } from "react";
 import type { Route } from "./+types/add";
 
 export function meta({}: Route.MetaArgs) {
@@ -8,27 +9,69 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+export async function action({ request }: Route.ActionArgs) {
+  const formData = await request.formData();
+  
+  const payload = {
+    full_name: formData.get("fullName") as string,
+    email: formData.get("email") as string,
+    phone: formData.get("phone") as string,
+    job_title: formData.get("jobTitle") as string,
+    company_name: formData.get("companyName") as string,
+    source: (formData.get("source") as string).toLowerCase(),
+  };
+
+  try {
+    const response = await fetch("http://localhost:8000/api/professionals", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return { 
+        success: false,
+        error: data.error || "Failed to add professional. Please try again." 
+      };
+    }
+
+    return { 
+      success: true,
+      data 
+    };
+  } catch (error) {
+    return { 
+      success: false,
+      error: "Network error. Please check your connection and try again." 
+    };
+  }
+}
+
 export default function AddProfessional() {
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    phone: "",
-    jobTitle: "",
-    companyName: "",
-    source: "",
-  });
+  const actionData = useActionData<typeof action>();
+  const navigation = useNavigation();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [isFormValid, setIsFormValid] = useState(false);
+  
+  const isSubmitting = navigation.state === "submitting";
 
-  const isFormValid = 
-    formData.fullName.trim() !== "" &&
-    formData.email.trim() !== "" &&
-    formData.phone.trim() !== "" &&
-    formData.jobTitle.trim() !== "" &&
-    formData.companyName.trim() !== "" &&
-    formData.source !== "";
+  // Clear form when submission is successful
+  useEffect(() => {
+    if (actionData?.success && formRef.current) {
+      formRef.current.reset();
+      setIsFormValid(false);
+    }
+  }, [actionData?.success]);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    console.log("Form submitted:", formData);
+  // Check form validity on change
+  const handleFormChange = () => {
+    if (formRef.current) {
+      setIsFormValid(formRef.current.checkValidity());
+    }
   };
 
   return (
@@ -37,8 +80,14 @@ export default function AddProfessional() {
         <h1 className="text-2xl font-bold text-gray-100 mb-6">
           Add New Professional
         </h1>
+
+        {actionData?.success && (
+          <div className="mb-6 p-3 bg-green-900/50 border border-green-500 rounded-md">
+            <p className="text-sm text-green-400">Professional added successfully!</p>
+          </div>
+        )}
         
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <Form method="post" className="space-y-6" ref={formRef} onChange={handleFormChange}>
           <div>
             <label
               htmlFor="fullName"
@@ -50,12 +99,9 @@ export default function AddProfessional() {
               type="text"
               id="fullName"
               name="fullName"
-              value={formData.fullName}
-              onChange={(e) =>
-                setFormData({ ...formData, fullName: e.target.value })
-              }
               required
-              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              disabled={isSubmitting}
+              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
               placeholder="Enter full name"
             />
           </div>
@@ -71,12 +117,9 @@ export default function AddProfessional() {
               type="email"
               id="email"
               name="email"
-              value={formData.email}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
               required
-              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              disabled={isSubmitting}
+              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
               placeholder="Enter email address"
             />
           </div>
@@ -92,12 +135,9 @@ export default function AddProfessional() {
               type="tel"
               id="phone"
               name="phone"
-              value={formData.phone}
-              onChange={(e) =>
-                setFormData({ ...formData, phone: e.target.value })
-              }
               required
-              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              disabled={isSubmitting}
+              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
               placeholder="Enter phone number"
             />
           </div>
@@ -113,12 +153,9 @@ export default function AddProfessional() {
               type="text"
               id="jobTitle"
               name="jobTitle"
-              value={formData.jobTitle}
-              onChange={(e) =>
-                setFormData({ ...formData, jobTitle: e.target.value })
-              }
               required
-              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              disabled={isSubmitting}
+              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
               placeholder="Enter job title"
             />
           </div>
@@ -134,12 +171,9 @@ export default function AddProfessional() {
               type="text"
               id="companyName"
               name="companyName"
-              value={formData.companyName}
-              onChange={(e) =>
-                setFormData({ ...formData, companyName: e.target.value })
-              }
               required
-              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              disabled={isSubmitting}
+              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
               placeholder="Enter company name"
             />
           </div>
@@ -154,12 +188,9 @@ export default function AddProfessional() {
             <select
               id="source"
               name="source"
-              value={formData.source}
-              onChange={(e) =>
-                setFormData({ ...formData, source: e.target.value })
-              }
               required
-              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              disabled={isSubmitting}
+              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md shadow-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
             >
               <option value="">Select a source</option>
               <option value="Direct">Direct</option>
@@ -168,14 +199,20 @@ export default function AddProfessional() {
             </select>
           </div>
 
+          {actionData?.error && (
+            <div className="p-3 bg-red-900/50 border border-red-500 rounded-md">
+              <p className="text-sm text-red-400">{actionData.error}</p>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={!isFormValid}
+            disabled={!isFormValid || isSubmitting}
             className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-colors duration-200 disabled:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gray-600"
           >
-            Submit
+            {isSubmitting ? "Submitting..." : "Submit"}
           </button>
-        </form>
+        </Form>
       </div>
     </div>
   );
