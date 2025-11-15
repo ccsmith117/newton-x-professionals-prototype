@@ -1,8 +1,9 @@
 import { Link, useLoaderData } from "react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   useReactTable,
   getCoreRowModel,
+  getFilteredRowModel,
   flexRender,
   createColumnHelper,
   type ColumnDef,
@@ -44,6 +45,7 @@ export async function loader({}: Route.LoaderArgs) {
 
 export default function Professional() {
   const { professionals } = useLoaderData<typeof loader>();
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
 
   const columnHelper = createColumnHelper<Professional>();
 
@@ -79,10 +81,18 @@ export default function Professional() {
     [columnHelper]
   );
 
+  const filteredData = useMemo(() => {
+    if (sourceFilter === "all") {
+      return professionals;
+    }
+    return professionals.filter((prof: Professional) => prof.source === sourceFilter);
+  }, [professionals, sourceFilter]);
+
   const table = useReactTable({
-    data: professionals,
+    data: filteredData,
     columns,
     getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
   });
 
   return (
@@ -101,10 +111,35 @@ export default function Professional() {
             </Link>
           </div>
 
-          {professionals.length === 0 ? (
+          <div className="mb-6">
+            <label htmlFor="source-filter" className="block text-sm font-medium text-gray-300 mb-2">
+              Filter by Source
+            </label>
+            <select
+              id="source-filter"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="all">All Sources</option>
+              <option value="direct">Direct</option>
+              <option value="internal">Internal</option>
+              <option value="partner">Partner</option>
+            </select>
+          </div>
+
+          {filteredData.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-gray-400 text-lg mb-4">No professionals found</p>
-              <p className="text-gray-500 text-sm">Add your first professional to get started</p>
+              <p className="text-gray-400 text-lg mb-4">
+                {professionals.length === 0 
+                  ? "No professionals found" 
+                  : "No professionals match the selected filter"}
+              </p>
+              <p className="text-gray-500 text-sm">
+                {professionals.length === 0 
+                  ? "Add your first professional to get started"
+                  : "Try selecting a different source filter"}
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
